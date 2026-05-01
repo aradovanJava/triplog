@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${trip.destination} + ' — TripLog'">Trip — TripLog</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #f0f7ff; --surface: #ffffff; --surface-2: #f5f9fd;
+            --border: #d0dfee; --accent: #0284c7; --accent-hover: #0369a1;
+            --accent-light: #38bdf8; --text: #1e293b;
+            --text-muted: #64748b; --success: #10b981; --danger: #ef4444;
+            --warning: #f59e0b; --gold: #eab308; --purple: #8b5cf6;
+        }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+        a { color: var(--accent); text-decoration: none; }
+        .navbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 64px; box-shadow: 0 1px 3px rgba(2,132,199,0.05); }
+        .navbar-brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+        .navbar-brand .accent { color: var(--accent); }
+        .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .brand-icon svg { width: 18px; height: 18px; fill: white; transform: rotate(-45deg); }
+        .navbar-nav { display: flex; align-items: center; gap: 1.5rem; list-style: none; }
+        .navbar-nav a { color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+        .user-badge { background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 0.25rem 0.8rem; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+        .btn { display: inline-flex; align-items: center; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid transparent; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.15s; text-decoration: none; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--surface-2); color: var(--accent); border-color: var(--accent); }
+        .btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: #fff; }
+        .btn-sm { padding: 0.32rem 0.7rem; font-size: 0.8rem; }
+
+        .main { max-width: 880px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .breadcrumb { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem; font-weight: 500; }
+
+        .detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(2,132,199,0.06); }
+
+        .hero { padding: 2.5rem 2rem 1.5rem; position: relative; }
+        .hero.completed     { background: linear-gradient(135deg, rgba(16,185,129,0.1) 0%, transparent 70%); }
+        .hero.bucket_list   { background: linear-gradient(135deg, rgba(139,92,246,0.1) 0%, transparent 70%); }
+        .hero.planning      { background: linear-gradient(135deg, rgba(245,158,11,0.1) 0%, transparent 70%); }
+        .hero.booked        { background: linear-gradient(135deg, rgba(2,132,199,0.1) 0%, transparent 70%); }
+        .hero.cancelled     { background: linear-gradient(135deg, rgba(239,68,68,0.1) 0%, transparent 70%); }
+
+        .destination { font-size: 2.2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 0.4rem; }
+        .country-info { font-size: 1rem; color: var(--text-muted); font-weight: 600; margin-bottom: 1.25rem; }
+
+        .badges-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+        .badge { display: inline-block; padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.3px; }
+        .badge-status-completed     { background: rgba(16,185,129,0.12); color: #047857; border: 1px solid rgba(16,185,129,0.25); }
+        .badge-status-bucket_list   { background: rgba(139,92,246,0.12); color: #6d28d9; border: 1px solid rgba(139,92,246,0.25); }
+        .badge-status-planning      { background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.25); }
+        .badge-status-booked        { background: rgba(2,132,199,0.12); color: var(--accent-hover); border: 1px solid rgba(2,132,199,0.25); }
+        .badge-status-cancelled     { background: rgba(239,68,68,0.12); color: #b91c1c; border: 1px solid rgba(239,68,68,0.25); }
+        .badge-type { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+
+        .rating-display { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.5rem 0.9rem; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 3px rgba(2,132,199,0.04); }
+        .star { color: var(--gold); font-size: 1.05rem; }
+        .star-empty { color: #cbd5e1; }
+        .rating-num { font-size: 0.9rem; font-weight: 800; color: var(--text); margin-left: 0.4rem; }
+
+        .body-section { padding: 2rem; }
+
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem; }
+        .info-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; }
+        .info-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 0.3rem; font-weight: 700; }
+        .info-value { font-size: 1rem; font-weight: 700; color: var(--text); }
+        .info-value.accent { color: var(--accent); font-size: 1.2rem; }
+        .info-value.muted { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+
+        .section-title { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 0.7rem; font-weight: 700; }
+
+        .highlights-section { background: linear-gradient(135deg, rgba(2,132,199,0.05) 0%, transparent 100%); border-left: 4px solid var(--accent); padding: 1.1rem 1.25rem; border-radius: 0 10px 10px 0; margin-bottom: 1.5rem; }
+        .highlights-text { color: var(--text); line-height: 1.6; font-size: 1rem; font-weight: 500; }
+
+        .notes-section { margin-bottom: 1.5rem; }
+        .notes-text { color: var(--text); line-height: 1.7; font-size: 0.95rem; padding: 0.5rem 0; }
+
+        .info-rows { padding: 0.5rem 0 1rem; border-top: 1px solid var(--border); }
+        .info-row { display: flex; padding: 0.55rem 0; font-size: 0.88rem; }
+        .info-key { flex: 0 0 130px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.72rem; padding-top: 0.1rem; }
+        .info-val { color: var(--text); font-weight: 500; flex: 1; }
+
+        .action-row { display: flex; gap: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="navbar-brand" th:href="@{/trips}">
+        <span class="brand-icon"><svg viewBox="0 0 24 24"><path d="M2.5 19h19v2h-19v-2zm19.07-9.94c-.21-.8-1.04-1.28-1.84-1.06L14.92 9.36 8.46 3.51l-1.93.51 3.88 6.71-4.5 1.21-1.78-1.39-1.45.39 1.81 3.11.69 1.18 1.45-.39.71-2.16 4.5-1.21 1.32 7.59 1.93-.51-.97-8.66 4.81-1.29c.81-.22 1.28-1.05 1.07-1.84z"/></svg></span>
+        <span><span class="accent">Trip</span>Log</span>
+    </a>
+    <ul class="navbar-nav">
+        <li><a th:href="@{/trips}">Travel Log</a></li>
+        <li><span class="user-badge" sec:authentication="name">user</span></li>
+        <li>
+            <form th:action="@{/auth/logout}" method="post" style="display:inline">
+                <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+            </form>
+        </li>
+    </ul>
+</nav>
+
+<div class="main">
+    <div class="breadcrumb">
+        <a th:href="@{/trips}">Travel Log</a> / <span th:text="${trip.destination}"></span>
+    </div>
+
+    <div class="detail-card">
+        <div class="hero" th:classappend="${#strings.toLowerCase(trip.status.name())}">
+            <div class="destination" th:text="${trip.destination}"></div>
+            <div class="country-info">
+                <span th:text="${trip.country}"></span>
+                <span th:if="${trip.continent != null and !trip.continent.isBlank()}"
+                      th:text="' · ' + ${trip.continent}"></span>
+            </div>
+
+            <div class="badges-row">
+                <span class="badge"
+                      th:classappend="'badge-status-' + ${#strings.toLowerCase(trip.status.name())}"
+                      th:text="${#strings.replace(trip.status.name(),'_',' ')}"></span>
+                <span class="badge badge-type"
+                      th:text="${#strings.replace(trip.tripType.name(),'_',' ')}"></span>
+                <span class="rating-display" th:if="${trip.rating != null}">
+                    <span class="star" th:each="i : ${#numbers.sequence(1,5)}"
+                          th:classappend="${(i * 2) > trip.rating} ? 'star-empty' : ''">★</span>
+                    <span class="rating-num" th:text="${trip.rating} + '/10'"></span>
+                </span>
+            </div>
+        </div>
+
+        <div class="body-section">
+            <div class="info-grid">
+                <div class="info-card" th:if="${trip.startDate != null}">
+                    <div class="info-label">Start Date</div>
+                    <div class="info-value muted" th:text="${#temporals.format(trip.startDate, 'dd. MMM yyyy.')}"></div>
+                </div>
+                <div class="info-card" th:if="${trip.endDate != null}">
+                    <div class="info-label">End Date</div>
+                    <div class="info-value muted" th:text="${#temporals.format(trip.endDate, 'dd. MMM yyyy.')}"></div>
+                </div>
+                <div class="info-card" th:if="${trip.durationDays != null}">
+                    <div class="info-label">Duration</div>
+                    <div class="info-value" th:text="${trip.durationDays} + ' days'"></div>
+                </div>
+                <div class="info-card" th:if="${trip.totalCostEur != null}">
+                    <div class="info-label">Total Cost</div>
+                    <div class="info-value accent" th:text="'€' + ${trip.totalCostEur}"></div>
+                </div>
+                <div class="info-card" th:if="${trip.totalCostEur != null and trip.durationDays != null and trip.durationDays > 0}">
+                    <div class="info-label">Daily Avg</div>
+                    <div class="info-value muted"
+                         th:text="'€' + ${#numbers.formatDecimal(trip.totalCostEur.doubleValue() / trip.durationDays, 1, 2)}"></div>
+                </div>
+            </div>
+
+            <div class="highlights-section" th:if="${trip.highlights != null and !trip.highlights.isBlank()}">
+                <div class="section-title">Highlights</div>
+                <p class="highlights-text" th:text="${trip.highlights}"></p>
+            </div>
+
+            <div class="notes-section" th:if="${trip.notes != null and !trip.notes.isBlank()}">
+                <div class="section-title">Trip Notes</div>
+                <p class="notes-text" th:text="${trip.notes}"></p>
+            </div>
+
+            <div class="info-rows">
+                <div class="info-row" th:if="${trip.accommodation != null and !trip.accommodation.isBlank()}">
+                    <div class="info-key">Stay</div>
+                    <div class="info-val" th:text="${trip.accommodation}"></div>
+                </div>
+                <div class="info-row" th:if="${trip.companions != null and !trip.companions.isBlank()}">
+                    <div class="info-key">Companions</div>
+                    <div class="info-val" th:text="${trip.companions}"></div>
+                </div>
+                <div class="info-row" th:if="${trip.addedBy != null}">
+                    <div class="info-key">Logged by</div>
+                    <div class="info-val" th:text="${trip.addedBy}"></div>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <a th:href="@{/trips}" class="btn btn-outline">Back</a>
+                <a th:href="@{/trips/edit/{id}(id=${trip.id})}"
+                   class="btn btn-primary" sec:authorize="hasRole('ADMIN')">Edit</a>
+                <form th:action="@{/trips/delete/{id}(id=${trip.id})}" method="post"
+                      sec:authorize="hasRole('ADMIN')" onsubmit="return confirm('Remove this trip?')">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

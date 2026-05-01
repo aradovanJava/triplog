@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trips — TripLog</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #f0f7ff; --surface: #ffffff; --surface-2: #f5f9fd;
+            --border: #d0dfee; --accent: #0284c7; --accent-hover: #0369a1;
+            --accent-light: #38bdf8; --text: #1e293b;
+            --text-muted: #64748b; --success: #10b981; --danger: #ef4444;
+            --warning: #f59e0b; --gold: #eab308; --purple: #8b5cf6;
+        }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+        a { color: var(--accent); text-decoration: none; }
+
+        .navbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 64px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 3px rgba(2,132,199,0.05); }
+        .navbar-brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+        .navbar-brand .accent { color: var(--accent); }
+        .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .brand-icon svg { width: 18px; height: 18px; fill: white; transform: rotate(-45deg); }
+        .navbar-nav { display: flex; align-items: center; gap: 1.5rem; list-style: none; }
+        .navbar-nav a { color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+        .navbar-nav a:hover { color: var(--accent); }
+        .user-badge { background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 0.25rem 0.8rem; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+
+        .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid transparent; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.15s; text-decoration: none; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+        .btn-sm { padding: 0.32rem 0.7rem; font-size: 0.8rem; }
+        .btn-danger-sm { background: transparent; color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 0.32rem 0.7rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .btn-danger-sm:hover { background: var(--danger); color: #fff; }
+
+        .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; }
+        .page-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+
+        .search-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.3rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; box-shadow: 0 1px 3px rgba(2,132,199,0.04); }
+        .sg { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 140px; }
+        .sg label { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+        .form-control, .form-select { background: var(--surface-2); border: 1.5px solid var(--border); color: var(--text); padding: 0.5rem 0.75rem; border-radius: 8px; font-size: 0.9rem; appearance: none; width: 100%; transition: all 0.15s; }
+        .form-control:focus, .form-select:focus { outline: none; border-color: var(--accent); background: white; }
+        .form-control::placeholder { color: #94a3b8; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1.1rem; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: all 0.2s; box-shadow: 0 1px 3px rgba(2,132,199,0.04); display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(2,132,199,0.12); border-color: var(--accent-light); }
+
+        .card-banner { padding: 1.1rem 1.25rem 0.6rem; position: relative; }
+        .card-banner.completed     { background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, transparent 100%); }
+        .card-banner.bucket_list   { background: linear-gradient(135deg, rgba(139,92,246,0.08) 0%, transparent 100%); }
+        .card-banner.planning      { background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, transparent 100%); }
+        .card-banner.booked        { background: linear-gradient(135deg, rgba(2,132,199,0.08) 0%, transparent 100%); }
+        .card-banner.cancelled     { background: linear-gradient(135deg, rgba(239,68,68,0.08) 0%, transparent 100%); }
+
+        .destination-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+        .destination-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.3px; }
+        .destination-name a { color: var(--text); }
+        .destination-name a:hover { color: var(--accent); }
+        .country-line { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; margin-top: 0.15rem; display: flex; align-items: center; gap: 0.35rem; }
+
+        .rating { display: flex; align-items: center; gap: 0.2rem; }
+        .star { color: var(--gold); font-size: 0.85rem; }
+        .star-empty { color: #cbd5e1; }
+        .rating-num { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-left: 0.25rem; }
+
+        .card-body { padding: 0.5rem 1.25rem 1rem; flex: 1; display: flex; flex-direction: column; gap: 0.7rem; }
+
+        .badges-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .badge { display: inline-block; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.3px; }
+        .badge-status-completed     { background: rgba(16,185,129,0.12); color: #047857; border: 1px solid rgba(16,185,129,0.25); }
+        .badge-status-bucket_list   { background: rgba(139,92,246,0.12); color: #6d28d9; border: 1px solid rgba(139,92,246,0.25); }
+        .badge-status-planning      { background: rgba(245,158,11,0.12); color: #b45309; border: 1px solid rgba(245,158,11,0.25); }
+        .badge-status-booked        { background: rgba(2,132,199,0.12); color: var(--accent-hover); border: 1px solid rgba(2,132,199,0.25); }
+        .badge-status-cancelled     { background: rgba(239,68,68,0.12); color: #b91c1c; border: 1px solid rgba(239,68,68,0.25); }
+        .badge-type { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+        .info-row { display: flex; gap: 0.6rem; align-items: center; font-size: 0.82rem; color: var(--text-muted); }
+        .info-row.dates { font-weight: 600; color: var(--text); }
+        .price-tag { font-size: 0.95rem; font-weight: 800; color: var(--accent); }
+
+        .highlights-text { font-size: 0.83rem; color: var(--text-muted); line-height: 1.5; font-style: italic; padding: 0.5rem 0.75rem; background: var(--surface-2); border-left: 3px solid var(--accent-light); border-radius: 0 6px 6px 0; }
+
+        .card-footer { display: flex; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--border); background: var(--surface-2); }
+
+        .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+        .empty-state h3 { color: var(--text); font-size: 1.2rem; margin-bottom: 0.5rem; font-weight: 700; }
+        .alert-success { padding: 0.85rem 1rem; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.9rem; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: var(--success); font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="navbar-brand" th:href="@{/trips}">
+        <span class="brand-icon"><svg viewBox="0 0 24 24"><path d="M2.5 19h19v2h-19v-2zm19.07-9.94c-.21-.8-1.04-1.28-1.84-1.06L14.92 9.36 8.46 3.51l-1.93.51 3.88 6.71-4.5 1.21-1.78-1.39-1.45.39 1.81 3.11.69 1.18 1.45-.39.71-2.16 4.5-1.21 1.32 7.59 1.93-.51-.97-8.66 4.81-1.29c.81-.22 1.28-1.05 1.07-1.84z"/></svg></span>
+        <span><span class="accent">Trip</span>Log</span>
+    </a>
+    <ul class="navbar-nav">
+        <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/trips/new}">+ New Trip</a></li>
+        <li><a href="/swagger-ui.html" target="_blank">API Docs</a></li>
+        <li><span class="user-badge" sec:authentication="name">user</span></li>
+        <li>
+            <form th:action="@{/auth/logout}" method="post" style="display:inline">
+                <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+            </form>
+        </li>
+    </ul>
+</nav>
+
+<div class="main">
+    <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+
+    <div class="page-header">
+        <h1 class="page-title">Travel Log</h1>
+        <span class="user-badge" th:text="${trips.size()} + ' trips'"></span>
+    </div>
+
+    <form class="search-bar" th:action="@{/trips}" method="get">
+        <div class="sg" style="flex:2; min-width:200px;">
+            <label>Destination / Country</label>
+            <input class="form-control" type="text" name="query" th:value="${query}" placeholder="e.g. Tokyo, Portugal...">
+        </div>
+        <div class="sg">
+            <label>Type</label>
+            <select class="form-select" name="type">
+                <option value="">All types</option>
+                <option th:each="t : ${tripTypes}" th:value="${t}"
+                        th:text="${#strings.replace(t.name(),'_',' ')}"
+                        th:selected="${selectedType == t}"></option>
+            </select>
+        </div>
+        <div class="sg">
+            <label>Status</label>
+            <select class="form-select" name="status">
+                <option value="">All statuses</option>
+                <option th:each="s : ${tripStatuses}" th:value="${s}"
+                        th:text="${#strings.replace(s.name(),'_',' ')}"
+                        th:selected="${selectedStatus == s}"></option>
+            </select>
+        </div>
+        <div class="sg">
+            <label>Continent</label>
+            <input class="form-control" type="text" name="continent" th:value="${continent}" placeholder="e.g. Europe">
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a th:href="@{/trips}" class="btn btn-outline">Clear</a>
+        </div>
+    </form>
+
+    <div th:if="${trips.isEmpty()}" class="empty-state">
+        <h3>No trips logged yet</h3>
+        <p>Try adjusting your filters or add your first trip.</p>
+    </div>
+
+    <div class="grid" th:unless="${trips.isEmpty()}">
+        <div class="card" th:each="trip : ${trips}">
+            <div class="card-banner" th:classappend="${#strings.toLowerCase(trip.status.name())}">
+                <div class="destination-row">
+                    <div>
+                        <div class="destination-name">
+                            <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.destination}"></a>
+                        </div>
+                        <div class="country-line">
+                            <span th:text="${trip.country}"></span>
+                            <span th:if="${trip.continent != null and !trip.continent.isBlank()}"
+                                  th:text="' · ' + ${trip.continent}"></span>
+                        </div>
+                    </div>
+                    <div class="rating" th:if="${trip.rating != null}">
+                        <span class="star" th:each="i : ${#numbers.sequence(1,5)}"
+                              th:classappend="${(i * 2) > trip.rating} ? 'star-empty' : ''">★</span>
+                        <span class="rating-num" th:text="${trip.rating} + '/10'"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="badges-row">
+                    <span class="badge"
+                          th:classappend="'badge-status-' + ${#strings.toLowerCase(trip.status.name())}"
+                          th:text="${#strings.replace(trip.status.name(),'_',' ')}"></span>
+                    <span class="badge badge-type"
+                          th:text="${#strings.replace(trip.tripType.name(),'_',' ')}"></span>
+                </div>
+
+                <div class="info-row dates" th:if="${trip.startDate != null}">
+                    <span th:text="${#temporals.format(trip.startDate, 'dd. MMM yyyy.')}"></span>
+                    <span th:if="${trip.endDate != null}" th:text="' → ' + ${#temporals.format(trip.endDate, 'dd. MMM yyyy.')}"></span>
+                    <span th:if="${trip.durationDays != null}"
+                          style="color: var(--text-muted); font-weight: 500;"
+                          th:text="' · ' + ${trip.durationDays} + ' days'"></span>
+                </div>
+
+                <div class="info-row">
+                    <span class="price-tag" th:if="${trip.totalCostEur != null}"
+                          th:text="'€' + ${trip.totalCostEur}"></span>
+                    <span th:if="${trip.companions != null and !trip.companions.isBlank()}"
+                          th:text="${trip.companions}"></span>
+                </div>
+
+                <p class="highlights-text" th:if="${trip.highlights != null and !trip.highlights.isBlank()}"
+                   th:text="${trip.highlights}"></p>
+            </div>
+
+            <div class="card-footer" sec:authorize="hasRole('ADMIN')">
+                <a th:href="@{/trips/edit/{id}(id=${trip.id})}" class="btn btn-outline btn-sm">Edit</a>
+                <form th:action="@{/trips/delete/{id}(id=${trip.id})}" method="post"
+                      onsubmit="return confirm('Remove this trip?')">
+                    <button type="submit" class="btn-danger-sm">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
